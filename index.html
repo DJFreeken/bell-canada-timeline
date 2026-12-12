@@ -239,6 +239,17 @@
       flex-shrink: 0;
     }
 
+    .photo-credit {
+      padding: 6px 12px 9px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #7b8aa6;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .photo-credit.ai { font-style: italic; }
+    .photo-tag.real { background: rgba(16, 122, 87, 0.88); border-color: rgba(110,231,183,0.5); }
+
     .map-card-header {
       position: absolute;
       top: 10px;
@@ -771,8 +782,9 @@
             <span id="photo-tag" class="photo-tag">Archive · 1876</span>
           </div>
           <div id="photo-caption" class="photo-caption">
-            Appareil téléphonique d'Alexander Graham Bell et ligne télégraphique reliant Brantford à Paris (Ontario), 1876.
+            Légende de la photo.
           </div>
+          <div id="photo-credit" class="photo-credit"></div>
         </div>
 
         <div class="map-card">
@@ -919,8 +931,10 @@
         body: 'Après un premier essai extérieur entre la résidence familiale (Bell Homestead) et Mount Pleasant le 3 août, Alexander Graham Bell réalise le 10 août 1876 le premier véritable appel longue distance au monde entre le bureau du Dominion Telegraph à Brantford et le magasin de chaussures de Robert White à Paris, en Ontario, en empruntant une ligne télégraphique existante.',
         coords: '43.1394° N, 80.2644° W → 43.1948° N, 80.3840° W (Brantford → 90 Grand River St N, Paris, ON)',
         medium: 'Fil télégraphique en fer', scale: '~13 km · 1 appel vocal',
-        photo: 'bell_assets/1876.jpg',
-        caption: 'Reconstitution d’archive (1876) : appareil téléphonique de Bell et poteaux télégraphiques reliant Brantford à Paris, Ontario.',
+        photo: 'bell_assets/real_1876_bell_homestead.jpg',
+        real: true,
+        credit: 'Photo : Harry Zilber — CC BY-SA 3.0 — source : commons.wikimedia.org/wiki/File:Bell_Homestead_Brantford',
+        caption: 'Le Bell Homestead à Brantford (Tutela Heights), demeure familiale où Alexander Graham Bell a conçu le téléphone en 1874 et où a eu lieu l’essai du 3 août 1876. Photo contemporaine.',
         view: { lat: 43.168, lon: -80.324, zoom: 12 }
       },
       {
@@ -930,8 +944,10 @@
         body: 'Fondé par Hugh Cossart Baker Jr. au coin des rues King et Hughson à Hamilton (Ontario), ce central est le tout premier de l’Empire britannique et le deuxième en Amérique du Nord. Des téléphonistes relient manuellement les abonnés sur un tableau à fiches, donnant naissance au premier réseau urbain commuté.',
         coords: '43.2557° N, 79.8690° W (King St & Hughson St, Hamilton, ON)',
         medium: 'Standard manuel + lignes aériennes', scale: 'Premiers abonnés urbains',
-        photo: 'bell_assets/1878.jpg',
-        caption: 'Téléphonistes devant un tableau de commutation manuel canadien à la fin du XIXe siècle.',
+        photo: 'bell_assets/real_1878_montreal_exchange.jpg',
+        real: true,
+        credit: 'Photo : Cassell & Co., The Queen’s Empire — domaine public — source : commons.wikimedia.org/wiki/File:Telephone_exchange_Montreal_QE3_33.jpg',
+        caption: 'Salle des téléphonistes d’un central manuel Bell à Montréal, vers 1897–1899 : le même principe de standard à fiches que celui du premier central de Hamilton (1878).',
         view: { lat: 43.24, lon: -79.95, zoom: 11 }
       },
       {
@@ -941,8 +957,10 @@
         body: 'Constituée par loi du Parlement canadien avec son siège à Montréal, Bell Canada unifie rapidement les réseaux locaux embryonnaires en Ontario et au Québec. Des centaines de kilomètres de poteaux et de fils sont érigés dans les centres urbains de Montréal, Québec, Ottawa et Toronto.',
         coords: '45.5022° N, 73.5644° W (Montréal, QC)',
         medium: 'Réseaux filaires urbains', scale: 'Villes du Québec & de l’Ontario',
-        photo: 'bell_assets/1878.jpg',
-        caption: 'Essor des premiers centraux téléphoniques urbains de Bell Canada au Québec et en Ontario.',
+        photo: 'bell_assets/real_1880_bell_big_box_telephone.jpg',
+        real: true,
+        credit: 'Photo : Daderot — CC0 — source : commons.wikimedia.org (File:Alexander_Graham_Bell\'s_big_box_telephone,_1876…)',
+        caption: 'Téléphone « big box » de Bell (1876), l’un des premiers modèles offerts aux abonnés, conservé au Smithsonian (National Museum of American History).',
         view: { lat: 45.1, lon: -75.8, zoom: 6 }
       },
       {
@@ -996,8 +1014,10 @@
         body: 'Bell Canada inaugure son siège social emblématique de style Art déco au 1050 Côte du Beaver Hall à Montréal. L’édifice abrite non seulement la direction, mais aussi des équipements névralgiques d’interconnexion téléphonique pour l’Est du Canada.',
         coords: '45.5022° N, 73.5644° W (1050 Côte du Beaver Hall, Montréal, QC)',
         medium: 'Centre névralgique interurbain', scale: 'Hub de l’Est canadien',
-        photo: 'bell_assets/1929.jpg',
-        caption: 'L’édifice Bell Art déco inauguré en 1929 au 1050 Côte du Beaver Hall, centre névralgique du réseau à Montréal.',
+        photo: 'bell_assets/real_1929_edifice_bell_montreal.jpg',
+        real: true,
+        credit: 'Photo : Groupe de recherche en art du Québec / Bibliothèque de l’Université Laval — CC BY-SA 4.0 — source : commons.wikimedia.org/wiki/File:Édifice_Bell_Canada,_1050,_côte_du_Beaver_Hall',
+        caption: 'L’édifice Bell Canada au 1050, côte du Beaver Hall, à Montréal, construit à la fin des années 1920 (photo de 1989).',
         view: { lat: 45.5022, lon: -73.5644, zoom: 13 }
       },
       {
@@ -1040,8 +1060,10 @@
         body: 'Plus long réseau micro-ondes au monde à son inauguration, cette chaîne de 139 tours en visibilité directe relie Sydney (Nouvelle-Écosse) à Victoria (Colombie-Britannique) sur 6 275 km, formant l’épine dorsale téléphonique et télévisuelle du Canada.',
         coords: '46.1368° N, 60.1942° W → 48.4284° N, 123.3656° W',
         medium: '139 tours relais micro-ondes', scale: '6 275 km · Appels + TV en direct',
-        photo: 'bell_assets/1958.jpg',
-        caption: 'Tour du réseau hertzien transcanadien dominant les forêts et lacs du Bouclier canadien (1958).',
+        photo: 'bell_assets/real_1958_microwave_horn_antennas.jpg',
+        real: true,
+        credit: 'Photo : Kkiefuik — CC BY 4.0 — source : commons.wikimedia.org/wiki/File:Horn_Antennas_Atop_a_Microwave_Relay_Tower.jpg',
+        caption: 'Antennes cornet-réflecteur au sommet d’une tour relais micro-ondes du même type que celles de la dorsale transcanadienne (tour en Alberta, photo récente).',
         view: { lat: 50.0, lon: -94.0, zoom: 4 }
       },
       {
@@ -1073,8 +1095,10 @@
         body: 'Telesat Canada (dont Bell est un partenaire fondateur clé) lance Anik A1, premier satellite géostationnaire commercial national au monde. Pour la première fois, des communautés arctiques comme Yellowknife et Iqaluit reçoivent le téléphone longue distance et la télévision en direct.',
         coords: '62.4540° N, 114.3718° W (Yellowknife) · 63.7467° N, 68.5170° W (Iqaluit)',
         medium: 'Satellite géostationnaire + stations terriennes', scale: 'Couverture de l’Arctique canadien',
-        photo: 'bell_assets/1972.jpg',
-        caption: 'Station terrienne parabolique du réseau Anik dans la toundra arctique canadienne (1972).',
+        photo: 'bell_assets/real_1972_anik_a1_launch.jpg',
+        real: true,
+        credit: 'Photo : NASA Kennedy Space Center — domaine public — source : commons.wikimedia.org/wiki/File:Delta_1914_with_Anik_satellite.jpg',
+        caption: 'Fusée Delta portant l’emblème Telesat Canada sur son pas de tir en Floride avant le lancement d’Anik A1, le 9 novembre 1972.',
         view: { lat: 57.5, lon: -94.0, zoom: 3 }
       },
       {
@@ -1539,6 +1563,7 @@
     const elPhoto = document.getElementById('event-photo');
     const elPhotoTag = document.getElementById('photo-tag');
     const elPhotoCap = document.getElementById('photo-caption');
+    const elPhotoCredit = document.getElementById('photo-credit');
     const elMapLive = document.getElementById('map-live-label');
     const elDate = document.getElementById('story-date');
     const elEra = document.getElementById('story-era');
@@ -1571,7 +1596,10 @@
       // Update Archival Photo
       elPhoto.src = ev.photo;
       elPhoto.alt = ev.title;
-      elPhotoTag.textContent = `Archive · ${ev.year}`;
+      elPhotoTag.textContent = ev.real ? `Photo réelle · ${ev.year}` : `Reconstitution IA · ${ev.year}`;
+      elPhotoTag.classList.toggle('real', !!ev.real);
+      elPhotoCredit.textContent = ev.real ? ev.credit : 'Illustration générée par IA pour évoquer l’époque — ce n’est pas une photo d’archive authentique de Bell Canada.';
+      elPhotoCredit.classList.toggle('ai', !ev.real);
       elPhotoCap.textContent = ev.caption;
 
       // Update Map Markers & FlyTo real GPS coordinates
@@ -1706,7 +1734,7 @@
     document.getElementById('photo-trigger').addEventListener('click', () => {
       const ev = EVENTS[currentIdx];
       lightboxImg.src = ev.photo;
-      lightboxCap.textContent = `${ev.dateLabel} — ${ev.caption}`;
+      lightboxCap.textContent = `${ev.dateLabel} — ${ev.caption} ${ev.real ? '(' + ev.credit + ')' : '(Illustration générée par IA)'}`;
       lightbox.classList.add('open');
     });
     document.getElementById('lightbox-close').addEventListener('click', () => lightbox.classList.remove('open'));
