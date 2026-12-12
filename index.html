@@ -610,11 +610,123 @@
       }
       .story-col { justify-content: flex-start; }
     }
-    @media (max-width: 720px) {
-      .stage { padding: 10px 12px; }
-      .media-col { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-      .stage-nav { width: 34px; height: 52px; font-size: 20px; }
-      .segmented { display: none; }
+
+    /* Mobile-first polish (<= 768px) */
+    .mobile-nav-bar { display: none; }
+
+    @media (max-width: 768px) {
+      html, body {
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100dvh;
+        width: 100%;
+        padding-bottom: 138px; /* space for fixed bottom timeline dock */
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        height: auto;
+        min-height: 48px;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .brand-badge { display: none; }
+      .brand-title { font-size: 15px; }
+      .topbar-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .segmented button { padding: 5px 8px; font-size: 11px; }
+      #play-speed { padding: 5px 6px !important; font-size: 11px !important; }
+      .btn { padding: 5px 9px; font-size: 11px; }
+
+      .stage {
+        display: flex;
+        flex-direction: column;
+        padding: 12px;
+        gap: 14px;
+        overflow: visible;
+      }
+      .stage-nav { display: none; }
+
+      .media-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: auto;
+      }
+      .photo-card {
+        height: auto;
+      }
+      .photo-wrap {
+        height: 220px;
+        flex: none;
+      }
+      .map-card {
+        height: 250px;
+        flex: none;
+      }
+
+      .story-col {
+        padding: 4px 2px 12px;
+        overflow: visible;
+        gap: 10px;
+      }
+      .story-title { font-size: 22px; }
+      .story-body { font-size: 14px; line-height: 1.6; }
+      .specs-grid { grid-template-columns: 1fr; gap: 8px; }
+
+      .timeline-dock {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 128px;
+        z-index: 600;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
+      }
+      .timeline-legend-bar { display: none; }
+      .mobile-nav-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        gap: 8px;
+      }
+      .mobile-nav-btn {
+        background: var(--surface-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mobile-nav-btn:disabled { opacity: 0.35; }
+      .mobile-nav-year {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .tl-flag {
+        width: 134px;
+        height: 34px;
+      }
+      .tl-flag img { width: 24px; height: 24px; }
+      .axis-line { bottom: 20px; }
+      .tl-dot { bottom: 16px; }
+      .tl-dot.active { bottom: 14px; }
+      .decade-label { bottom: 2px; font-size: 10px; }
     }
   </style>
 </head>
@@ -708,6 +820,11 @@
 
     <!-- BOTTOM CHRONOLOGICAL TIMELINEJS DOCK -->
     <section class="timeline-dock" aria-label="Frise chronologique 1876-2026">
+      <div class="mobile-nav-bar">
+        <button id="mob-prev" type="button" class="mobile-nav-btn">‹ Préc.</button>
+        <span id="mob-year" class="mobile-nav-year">1876 · 1/30</span>
+        <button id="mob-next" type="button" class="mobile-nav-btn">Suiv. ›</button>
+      </div>
       <div class="timeline-legend-bar">
         <div class="legend-items">
           <span class="legend-item"><span class="legend-dot" style="background:var(--copper)"></span>Cuivre & Commutation</span>
@@ -1322,37 +1439,45 @@
     // =========================================================================
     const track = document.getElementById('timeline-track');
     const scrollBox = document.getElementById('timeline-scroll');
+    const isMobileInit = window.innerWidth <= 768;
     const MIN_YEAR = 1874;
     const MAX_YEAR = 2030;
-    const PX_PER_YEAR = 28; // generous horizontal spacing so flags stay readable
-    const TRACK_W = (MAX_YEAR - MIN_YEAR) * PX_PER_YEAR + 260;
+    const PX_PER_YEAR = 28; // generous horizontal spacing on desktop
+    const TRACK_W = isMobileInit
+      ? (EVENTS.length * 146 + 120)
+      : ((MAX_YEAR - MIN_YEAR) * PX_PER_YEAR + 260);
     track.style.width = TRACK_W + 'px';
 
-    function yearToX(year) {
+    function yearToX(year, idxOpt) {
+      if (isMobileInit && typeof idxOpt === 'number') {
+        return 75 + idxOpt * 146;
+      }
       return 120 + (year - MIN_YEAR) * PX_PER_YEAR;
     }
 
-    // Decade gridlines
-    for (let dec = 1880; dec <= 2020; dec += 10) {
-      const tick = document.createElement('div');
-      tick.className = 'decade-tick';
-      tick.style.left = yearToX(dec) + 'px';
-      const lbl = document.createElement('span');
-      lbl.className = 'decade-label';
-      lbl.textContent = dec;
-      tick.appendChild(lbl);
-      track.appendChild(tick);
+    // Decade gridlines (desktop proportional axis)
+    if (!isMobileInit) {
+      for (let dec = 1880; dec <= 2020; dec += 10) {
+        const tick = document.createElement('div');
+        tick.className = 'decade-tick';
+        tick.style.left = yearToX(dec) + 'px';
+        const lbl = document.createElement('span');
+        lbl.className = 'decade-label';
+        lbl.textContent = dec;
+        tick.appendChild(lbl);
+        track.appendChild(tick);
+      }
     }
 
     const flagEls = [];
     const stemEls = [];
     const dotEls = [];
 
-    // 3 staggered vertical rows so adjacent flags (e.g. 1876/1878/1880 or 2009/2010/2011) never collide
-    const ROW_TOPS = [10, 56, 102];
+    // 3 staggered vertical rows on desktop; single clean non-overlapping row on mobile dock
+    const ROW_TOPS = isMobileInit ? [8, 8, 8] : [10, 56, 102];
 
     EVENTS.forEach((ev, i) => {
-      const x = yearToX(ev.year);
+      const x = yearToX(ev.year, i);
       const row = i % 3;
       const top = ROW_TOPS[row];
       const era = ERA_META[ev.era];
@@ -1463,11 +1588,20 @@
       stemEls.forEach((s, i) => s.classList.toggle('active', i === currentIdx));
       dotEls.forEach((d, i) => d.classList.toggle('active', i === currentIdx));
 
-      const targetX = yearToX(ev.year) - scrollBox.clientWidth / 2 + 65;
+      const targetX = yearToX(ev.year, currentIdx) - scrollBox.clientWidth / 2 + 65;
       scrollBox.scrollTo({ left: Math.max(0, targetX), behavior: instantMap ? 'auto' : 'smooth' });
 
       btnPrev.disabled = currentIdx === 0;
       btnNext.disabled = currentIdx === EVENTS.length - 1;
+
+      const mobPrev = document.getElementById('mob-prev');
+      const mobNext = document.getElementById('mob-next');
+      const mobYear = document.getElementById('mob-year');
+      if (mobPrev && mobNext && mobYear) {
+        mobPrev.disabled = currentIdx === 0;
+        mobNext.disabled = currentIdx === EVENTS.length - 1;
+        mobYear.textContent = `${ev.year} · ${currentIdx + 1}/${EVENTS.length}`;
+      }
 
       // Update URL hash (#event-1876 ... #event-2026) just like Archives de Longueuil
       if (history.replaceState) {
@@ -1493,9 +1627,31 @@
       map.flyTo([ev.view.lat, ev.view.lon], ev.view.zoom, { duration: 0.9 });
     });
 
-    // Prev / Next & Keyboard
+    // Prev / Next & Keyboard & Mobile buttons + swipe
     btnPrev.addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx - 1); });
     btnNext.addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx + 1); });
+    document.getElementById('mob-prev').addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx - 1); });
+    document.getElementById('mob-next').addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx + 1); });
+
+    // Touch swipe on editorial story & photo card for mobile
+    let swipeX = null;
+    document.querySelector('.story-col').addEventListener('touchstart', (e) => {
+      swipeX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    document.querySelector('.story-col').addEventListener('touchend', (e) => {
+      if (swipeX === null) return;
+      const dx = e.changedTouches[0].clientX - swipeX;
+      if (Math.abs(dx) > 48) {
+        stopAutoplay();
+        if (dx < 0) selectEvent(currentIdx + 1);
+        else selectEvent(currentIdx - 1);
+      }
+      swipeX = null;
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      setTimeout(() => { map.invalidateSize(); resizeNetCanvas(); }, 150);
+    });
     document.addEventListener('keydown', (e) => {
       if (lightbox.classList.contains('open')) {
         if (e.key === 'Escape') lightbox.classList.remove('open');
