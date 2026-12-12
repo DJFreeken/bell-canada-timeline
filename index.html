@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Histoire du réseau de Bell Canada (1876–2026) — Archives & Carte interactive</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --bg: #0b111d;
+      --surface: #121b2d;
+      --surface-2: #19243b;
+      --border: #253452;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --copper: #f59e0b;
+      --microwave: #c084fc;
+      --fiber: #0ea5e9;
+      --wireless: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ================= HEADER ================= */
+    .topbar {
+      height: 54px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 4px 9px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #22304e; border-color: #3b5280; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .segmented button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ================= MAIN EDITORIAL STAGE (TimelineJS style) ================= */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 18px;
+      padding: 18px 64px;
+      background: radial-gradient(circle at 20% 20%, #142038 0%, var(--bg) 70%);
+      overflow: hidden;
+    }
+
+    .stage-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 76px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(18, 27, 45, 0.88);
+      color: var(--text);
+      font-size: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      transition: all 0.18s;
+      backdrop-filter: blur(6px);
+    }
+    .stage-nav:hover:not(:disabled) {
+      background: #0284c7;
+      border-color: #38bdf8;
+      transform: translateY(-50%) scale(1.04);
+    }
+    .stage-nav:disabled { opacity: 0.25; cursor: default; }
+    .stage-nav.prev { left: 10px; }
+    .stage-nav.next { right: 10px; }
+
+    /* Media Column: Archival Photo + Live Interactive Leaflet Map */
+    .media-col {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .photo-card, .map-card {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .photo-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #070b14;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease, opacity 0.3s ease;
+    }
+    .photo-wrap:hover img { transform: scale(1.03); }
+
+    .photo-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(11, 17, 29, 0.82);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #e2e8f0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 5px;
+      backdrop-filter: blur(4px);
+    }
+
+    .photo-caption {
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .map-card-header {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .map-pill {
+      pointer-events: auto;
+      background: rgba(11, 17, 29, 0.86);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 9px;
+      border-radius: 6px;
+      backdrop-filter: blur(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: blink 1.6s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+    #leaflet-map {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      background: #0b111d;
+    }
+
+    .leaflet-container { background: #0b111d; font-family: 'Inter', sans-serif; }
+    .leaflet-container.map-theme-dark .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(60%);
+    }
+    .leaflet-container.map-theme-sepia .leaflet-tile-pane {
+      filter: sepia(58%) contrast(96%) brightness(90%);
+    }
+    .leaflet-container.map-theme-light .leaflet-tile-pane {
+      filter: none;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #121b2d;
+      color: #f1f5f9;
+      border: 1px solid #2b3d60;
+    }
+
+    /* Editorial Story Column */
+    .story-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 6px;
+      min-height: 0;
+      overflow-y: auto;
+      gap: 14px;
+    }
+
+    .story-meta-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .story-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .era-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      letter-spacing: 0.03em;
+    }
+
+    .story-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(22px, 2.3vw, 32px);
+      line-height: 1.2;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .story-body {
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: #cbd5e1;
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .spec-box.full { grid-column: 1 / -1; }
+    .spec-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .spec-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .spec-val.mono {
+      font-family: 'JetBrains Mono', monospace;
+      color: #38bdf8;
+      font-size: 12px;
+    }
+
+    /* ================= BOTTOM TIMELINEJS TRACK ================= */
+    .timeline-dock {
+      height: 205px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 20;
+    }
+
+    .timeline-legend-bar {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border-bottom: 1px solid rgba(37, 52, 82, 0.7);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .timeline-scroll {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: hidden;
+      position: relative;
+      cursor: grab;
+      user-select: none;
+    }
+    .timeline-scroll:active { cursor: grabbing; }
+    .timeline-scroll::-webkit-scrollbar { height: 7px; }
+    .timeline-scroll::-webkit-scrollbar-track { background: var(--bg); }
+    .timeline-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .timeline-track {
+      position: relative;
+      height: 100%;
+    }
+
+    .decade-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed rgba(148, 163, 184, 0.16);
+      pointer-events: none;
+    }
+    .decade-label {
+      position: absolute;
+      bottom: 5px;
+      left: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    .axis-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 26px;
+      height: 2px;
+      background: var(--border);
+    }
+
+    .tl-flag {
+      position: absolute;
+      width: 158px;
+      height: 38px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 7px 3px 4px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      overflow: hidden;
+      z-index: 3;
+    }
+    .tl-flag:hover {
+      border-color: #64748b;
+      transform: translateY(-2px);
+      z-index: 8;
+    }
+    .tl-flag.active {
+      background: #1e3a5f;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25), 0 6px 18px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    .tl-flag-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+    }
+
+    .tl-flag img {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+      margin-left: 2px;
+    }
+
+    .tl-flag-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .tl-flag-year {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .tl-flag-title {
+      font-size: 11px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tl-stem {
+      position: absolute;
+      width: 1.5px;
+      bottom: 26px;
+      background: rgba(148, 163, 184, 0.3);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .tl-stem.active {
+      background: #38bdf8;
+      width: 2px;
+      z-index: 6;
+    }
+
+    .tl-dot {
+      position: absolute;
+      bottom: 22px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      border: 2px solid var(--surface);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .tl-dot.active {
+      width: 13px;
+      height: 13px;
+      bottom: 20px;
+      box-shadow: 0 0 10px #38bdf8;
+      z-index: 9;
+    }
+
+    /* Lightbox Modal for Archival Photo */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.92);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 28px;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 78vh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
+    .lightbox-cap {
+      max-width: 720px;
+      text-align: center;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+      background: var(--surface-2);
+      color: #fff;
+      border: 1px solid var(--border);
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1080px) {
+      .stage {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1.15fr 0.85fr;
+        padding: 12px 48px;
+        gap: 12px;
+      }
+      .story-col { justify-content: flex-start; }
+    }
+    @media (max-width: 720px) {
+      .stage { padding: 10px 12px; }
+      .media-col { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+      .stage-nav { width: 34px; height: 52px; font-size: 20px; }
+      .segmented { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Archives</span>
+        <h1 class="brand-title">Histoire du réseau de Bell Canada (1876–2026)</h1>
+      </div>
+      <div class="topbar-controls">
+        <div class="segmented" role="group" aria-label="Style de carte">
+          <button type="button" class="active" data-basemap="dark">Sombre</button>
+          <button type="button" data-basemap="sepia">Archive</button>
+          <button type="button" data-basemap="light">Clair (OSM)</button>
+        </div>
+        <select id="play-speed" aria-label="Vitesse de lecture"
+          style="background:var(--surface-2); color:var(--text); border:1px solid var(--border); padding:6px 8px; border-radius:6px; font-size:12px; cursor:pointer;">
+          <option value="12000">Lent (12 s)</option>
+          <option value="9000" selected>Normal (9 s)</option>
+          <option value="6000">Rythmé (6 s)</option>
+        </select>
+        <button id="btn-play" type="button" class="btn">
+          <span id="play-icon">▶</span>
+          <span id="play-label">Lecture auto</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN EDITORIAL STAGE -->
+    <main class="stage">
+      <button id="btn-prev" class="stage-nav prev" type="button" aria-label="Événement précédent">‹</button>
+      <button id="btn-next" class="stage-nav next" type="button" aria-label="Événement suivant">›</button>
+
+      <!-- LEFT: ARCHIVAL PHOTO + INTERACTIVE REAL-TIME LEAFLET MAP -->
+      <section class="media-col">
+        <div class="photo-card">
+          <div id="photo-trigger" class="photo-wrap" title="Cliquer pour agrandir la photo d'archive">
+            <img id="event-photo" src="bell_assets/1876.jpg" alt="Photo d'archive" />
+            <span id="photo-tag" class="photo-tag">Archive · 1876</span>
+          </div>
+          <div id="photo-caption" class="photo-caption">
+            Appareil téléphonique d'Alexander Graham Bell et ligne télégraphique reliant Brantford à Paris (Ontario), 1876.
+          </div>
+        </div>
+
+        <div class="map-card">
+          <div class="map-card-header">
+            <span class="map-pill">
+              <span class="live-dot"></span>
+              <span id="map-live-label">Carte temps réel · 1876</span>
+            </span>
+            <button id="btn-refocus" type="button" class="map-pill" style="cursor:pointer;">⌖ Recentrer</button>
+          </div>
+          <div id="leaflet-map"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT: EDITORIAL STORY & SPECS -->
+      <article class="story-col">
+        <div class="story-meta-top">
+          <span id="story-date" class="story-date">10 AOÛT 1876</span>
+          <span id="story-era" class="era-pill">Cuivre</span>
+          <span id="story-step" style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;">1 / 30</span>
+        </div>
+
+        <h2 id="story-title" class="story-title">Première ligne longue distance au monde</h2>
+
+        <p id="story-body" class="story-body">
+          Description...
+        </p>
+
+        <div class="specs-grid">
+          <div class="spec-box full">
+            <div class="spec-label">Site historique & Coordonnées GPS d’origine</div>
+            <div id="spec-coords" class="spec-val mono">—</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Infrastructure réseau</div>
+            <div id="spec-medium" class="spec-val">—</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Portée / Capacité</div>
+            <div id="spec-scale" class="spec-val">—</div>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- BOTTOM CHRONOLOGICAL TIMELINEJS DOCK -->
+    <section class="timeline-dock" aria-label="Frise chronologique 1876-2026">
+      <div class="timeline-legend-bar">
+        <div class="legend-items">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--copper)"></span>Cuivre & Commutation</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--microwave)"></span>Micro-ondes, Satellite & Numérique</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--fiber)"></span>Fibre optique & FTTH</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--wireless)"></span>Radiotéléphone, Cellulaire & 5G+</span>
+        </div>
+        <span>Glisser la frise · Clavier ← / →</span>
+      </div>
+      <div id="timeline-scroll" class="timeline-scroll">
+        <div id="timeline-track" class="timeline-track">
+          <div class="axis-line"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- FULLSCREEN PHOTO LIGHTBOX -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Fermer">✕</button>
+    <img id="lightbox-img" src="" alt="Agrandissement archive" />
+    <div id="lightbox-cap" class="lightbox-cap"></div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. NETWORK NODES (REAL HISTORICAL GPS COORDINATES)
+    // =========================================================================
+    const NODES = {
+      brantford:   { name: 'Brantford (Dominion Telegraph)', lat: 43.1394, lon: -80.2644, since: 1876, addr: 'Centre-ville de Brantford / 94 Tutela Heights Rd, ON' },
+      paris:       { name: 'Paris, ON (Magasin Robert White)', lat: 43.1948, lon: -80.3840, since: 1876, addr: '90 Grand River St N, Paris, ON' },
+      hamilton:    { name: 'Hamilton (1er central canadien)', lat: 43.2557, lon: -79.8690, since: 1878, addr: 'Coin King St & Hughson St, Hamilton, ON' },
+      toronto:     { name: 'Toronto (Central Grover & Cœur ON)', lat: 43.6532, lon: -79.3832, since: 1880, addr: 'Centre-ville de Toronto, ON' },
+      ottawa:      { name: 'Ottawa (Nœud fédéral)', lat: 45.4215, lon: -75.6972, since: 1880, addr: 'Ottawa, ON' },
+      montreal:    { name: 'Montréal (1050 Côte du Beaver Hall)', lat: 45.5022, lon: -73.5644, since: 1880, addr: '1050 Côte du Beaver Hall, Montréal, QC' },
+      quebec:      { name: 'Québec', lat: 46.8139, lon: -71.2080, since: 1880, addr: 'Ville de Québec, QC' },
+      moncton:     { name: 'Moncton', lat: 46.0878, lon: -64.7782, since: 1932, addr: 'Carrefour des Maritimes, NB' },
+      halifax:     { name: 'Halifax (Bell Aliant)', lat: 44.6488, lon: -63.5752, since: 1932, addr: 'Halifax, N.-É.' },
+      sydney:      { name: 'Sydney, N.-É.', lat: 46.1368, lon: -60.1942, since: 1958, addr: 'Terminus Est micro-ondes (1958), N.-É.' },
+      stjohns:     { name: "St. John's, T.-N.-L.", lat: 47.5615, lon: -52.7126, since: 1995, addr: "St. John's, Terre-Neuve-et-Labrador" },
+      thunder:     { name: 'Thunder Bay', lat: 48.3809, lon: -89.2477, since: 1932, addr: 'Relais du Bouclier canadien, ON' },
+      winnipeg:    { name: 'Winnipeg (Bell MTS)', lat: 49.8951, lon: -97.1384, since: 1932, addr: 'Winnipeg, Manitoba' },
+      regina:      { name: 'Regina', lat: 50.4452, lon: -104.6189, since: 1932, addr: 'Regina, Saskatchewan' },
+      calgary:     { name: 'Calgary', lat: 51.0447, lon: -114.0719, since: 1932, addr: 'Calgary, Alberta' },
+      vancouver:   { name: 'Vancouver', lat: 49.2827, lon: -123.1207, since: 1915, addr: 'Vancouver, Colombie-Britannique' },
+      victoria:    { name: 'Victoria', lat: 48.4284, lon: -123.3656, since: 1958, addr: 'Terminus Ouest micro-ondes (1958), C.-B.' },
+      yellowknife: { name: 'Yellowknife (Station Anik A1)', lat: 62.4540, lon: -114.3718, since: 1972, addr: 'Territoires du Nord-Ouest' },
+      iqaluit:     { name: 'Iqaluit (Station Anik A1)', lat: 63.7467, lon: -68.5170, since: 1972, addr: 'Nunavut' }
+    };
+
+    const LINKS = [
+      { a: 'brantford', b: 'paris',       since: 1876, tech: 'copper',    fiberYear: 2010 },
+      { a: 'brantford', b: 'hamilton',    since: 1878, tech: 'copper',    fiberYear: 1990 },
+      { a: 'hamilton',  b: 'toronto',     since: 1880, tech: 'copper',    fiberYear: 1990 },
+      { a: 'montreal',  b: 'quebec',      since: 1880, tech: 'copper',    fiberYear: 1990 },
+      { a: 'montreal',  b: 'ottawa',      since: 1880, tech: 'copper',    mwYear: 1953, fiberYear: 1977 },
+      { a: 'toronto',   b: 'ottawa',      since: 1896, tech: 'copper',    mwYear: 1953, fiberYear: 1977 },
+      { a: 'toronto',   b: 'montreal',    since: 1896, tech: 'copper',    mwYear: 1953, fiberYear: 1977 },
+      { a: 'vancouver', b: 'calgary',     since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'calgary',   b: 'regina',      since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'regina',    b: 'winnipeg',    since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'winnipeg',  b: 'thunder',     since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'thunder',   b: 'toronto',     since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'quebec',    b: 'moncton',     since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'moncton',   b: 'halifax',     since: 1932, tech: 'copper',    mwYear: 1958, fiberYear: 1990 },
+      { a: 'victoria',  b: 'vancouver',   since: 1958, tech: 'microwave', mwYear: 1958, fiberYear: 1990 },
+      { a: 'moncton',   b: 'sydney',      since: 1958, tech: 'microwave', mwYear: 1958, fiberYear: 1990 },
+      { a: 'ottawa',    b: 'iqaluit',     since: 1972, tech: 'microwave', mwYear: 1972 },
+      { a: 'calgary',   b: 'yellowknife', since: 1972, tech: 'microwave', mwYear: 1972 },
+      { a: 'halifax',   b: 'stjohns',     since: 1995, tech: 'fiber',     fiberYear: 1995 }
+    ];
+
+    const ERA_META = {
+      copper:    { label: 'Cuivre & Commutation', color: '#f59e0b' },
+      microwave: { label: 'Micro-ondes / Satellite', color: '#c084fc' },
+      fiber:     { label: 'Fibre optique', color: '#0ea5e9' },
+      wireless:  { label: 'Sans-fil & 5G+', color: '#10b981' }
+    };
+
+    // =========================================================================
+    // 2. 30 HISTORICAL EVENTS (1876–2026) — NO BIG GAPS!
+    // =========================================================================
+    const EVENTS = [
+      {
+        id: '1876', year: 1876, dateLabel: '10 août 1876', era: 'copper',
+        shortTitle: '1re ligne Brantford–Paris',
+        title: 'Première transmission téléphonique longue distance au monde',
+        body: 'Après un premier essai extérieur entre la résidence familiale (Bell Homestead) et Mount Pleasant le 3 août, Alexander Graham Bell réalise le 10 août 1876 le premier véritable appel longue distance au monde entre le bureau du Dominion Telegraph à Brantford et le magasin de chaussures de Robert White à Paris, en Ontario, en empruntant une ligne télégraphique existante.',
+        coords: '43.1394° N, 80.2644° W → 43.1948° N, 80.3840° W (Brantford → 90 Grand River St N, Paris, ON)',
+        medium: 'Fil télégraphique en fer', scale: '~13 km · 1 appel vocal',
+        photo: 'bell_assets/1876.jpg',
+        caption: 'Reconstitution d’archive (1876) : appareil téléphonique de Bell et poteaux télégraphiques reliant Brantford à Paris, Ontario.',
+        view: { lat: 43.168, lon: -80.324, zoom: 12 }
+      },
+      {
+        id: '1878', year: 1878, dateLabel: 'Mars 1878', era: 'copper',
+        shortTitle: '1er central à Hamilton',
+        title: 'Ouverture du premier central téléphonique commercial au Canada',
+        body: 'Fondé par Hugh Cossart Baker Jr. au coin des rues King et Hughson à Hamilton (Ontario), ce central est le tout premier de l’Empire britannique et le deuxième en Amérique du Nord. Des téléphonistes relient manuellement les abonnés sur un tableau à fiches, donnant naissance au premier réseau urbain commuté.',
+        coords: '43.2557° N, 79.8690° W (King St & Hughson St, Hamilton, ON)',
+        medium: 'Standard manuel + lignes aériennes', scale: 'Premiers abonnés urbains',
+        photo: 'bell_assets/1878.jpg',
+        caption: 'Téléphonistes devant un tableau de commutation manuel canadien à la fin du XIXe siècle.',
+        view: { lat: 43.24, lon: -79.95, zoom: 11 }
+      },
+      {
+        id: '1880', year: 1880, dateLabel: '29 avril 1880', era: 'copper',
+        shortTitle: 'Création de Bell Canada',
+        title: 'Incorporation de la Compagnie de téléphone Bell du Canada',
+        body: 'Constituée par loi du Parlement canadien avec son siège à Montréal, Bell Canada unifie rapidement les réseaux locaux embryonnaires en Ontario et au Québec. Des centaines de kilomètres de poteaux et de fils sont érigés dans les centres urbains de Montréal, Québec, Ottawa et Toronto.',
+        coords: '45.5022° N, 73.5644° W (Montréal, QC)',
+        medium: 'Réseaux filaires urbains', scale: 'Villes du Québec & de l’Ontario',
+        photo: 'bell_assets/1878.jpg',
+        caption: 'Essor des premiers centraux téléphoniques urbains de Bell Canada au Québec et en Ontario.',
+        view: { lat: 45.1, lon: -75.8, zoom: 6 }
+      },
+      {
+        id: '1896', year: 1896, dateLabel: '1896', era: 'copper',
+        shortTitle: 'Cuivre Montréal–Toronto',
+        title: 'Inauguration de l’artère métallique en cuivre Montréal–Toronto',
+        body: 'Pour surmonter les parasites électriques qui dégradaient les lignes à fil unique, Bell déploie des circuits métalliques bifilaires en cuivre lourd sur plus de 500 km. Pour la première fois, les milieux d’affaires de Montréal et de Toronto communiquent directement avec une voix claire.',
+        coords: '45.5017° N, 73.5673° W ↔ 43.6532° N, 79.3832° W',
+        medium: 'Circuits métalliques bifilaires en cuivre', scale: '> 500 km directs',
+        photo: 'bell_assets/1932.jpg',
+        caption: 'Monteurs de lignes installant des artères interurbaines en cuivre sur poteaux de bois.',
+        view: { lat: 44.6, lon: -76.5, zoom: 7 }
+      },
+      {
+        id: '1908', year: 1908, dateLabel: '1908', era: 'copper',
+        shortTitle: 'Câbles souterrains ON/QC',
+        title: 'Densification urbaine et enfouissement des câbles en cuivre',
+        body: 'Après avoir cédé ses réseaux des Prairies aux gouvernements provinciaux, Bell concentre ses investissements sur le corridor Ontario–Québec. Les toiles d’araignée de fils aériens dans les centres-villes de Montréal et Toronto sont progressivement remplacées par des câbles multipaires souterrains gainés de plomb.',
+        coords: '45.5017° N, 73.5673° W · 43.6532° N, 79.3832° W',
+        medium: 'Câbles multipaires souterrains', scale: 'Centaines de milliers de lignes',
+        photo: 'bell_assets/1908.jpg',
+        caption: 'Équipes de Bell Canada posant les premiers câbles souterrains en cuivre sous les rues urbaines (années 1900).',
+        view: { lat: 44.8, lon: -76.2, zoom: 7 }
+      },
+      {
+        id: '1915', year: 1915, dateLabel: '1915', era: 'copper',
+        shortTitle: '1er appel transcontinental',
+        title: 'Premier appel téléphonique transcontinental Montréal–Vancouver',
+        body: 'Grâce aux nouveaux répéteurs à tubes électroniques amplifiant le signal vocal sur de très longues distances, un premier appel relie Montréal à Vancouver (en transitant alors temporairement par des lignes américaines avant la construction d’une artère entièrement canadienne).',
+        coords: '45.5017° N, 73.5673° W → 49.2827° N, 123.1207° W',
+        medium: 'Cuivre + répéteurs électroniques', scale: '~4 500 km côte à côte',
+        photo: 'bell_assets/1932.jpg',
+        caption: 'Extension des grandes artères téléphoniques à travers le continent nord-américain.',
+        view: { lat: 49.0, lon: -96.0, zoom: 4 }
+      },
+      {
+        id: '1924', year: 1924, dateLabel: '19 juillet 1924', era: 'copper',
+        shortTitle: 'Central automatique Grover',
+        title: 'Premier central téléphonique à cadran automatique (Toronto)',
+        body: 'Bell Canada inaugure le central Grover à Toronto : les abonnés peuvent désormais composer eux-mêmes un numéro grâce au téléphone à cadran rotatif, laissant des commutateurs électromécaniques établir automatiquement la connexion sans passer par une téléphoniste.',
+        coords: '43.6708° N, 79.3100° W (Central Grover, Toronto, ON)',
+        medium: 'Commutation électromécanique pas-à-pas', scale: 'Commutation automatisée',
+        photo: 'bell_assets/1924.jpg',
+        caption: 'Central automatique Grover à Toronto (1924) : commutateurs rotatifs électromécaniques et téléphone à cadran.',
+        view: { lat: 43.66, lon: -79.36, zoom: 11 }
+      },
+      {
+        id: '1929', year: 1929, dateLabel: '1929', era: 'copper',
+        shortTitle: '1050 Côte du Beaver Hall',
+        title: 'Inauguration de l’édifice Bell à Montréal, cœur du réseau',
+        body: 'Bell Canada inaugure son siège social emblématique de style Art déco au 1050 Côte du Beaver Hall à Montréal. L’édifice abrite non seulement la direction, mais aussi des équipements névralgiques d’interconnexion téléphonique pour l’Est du Canada.',
+        coords: '45.5022° N, 73.5644° W (1050 Côte du Beaver Hall, Montréal, QC)',
+        medium: 'Centre névralgique interurbain', scale: 'Hub de l’Est canadien',
+        photo: 'bell_assets/1929.jpg',
+        caption: 'L’édifice Bell Art déco inauguré en 1929 au 1050 Côte du Beaver Hall, centre névralgique du réseau à Montréal.',
+        view: { lat: 45.5022, lon: -73.5644, zoom: 13 }
+      },
+      {
+        id: '1932', year: 1932, dateLabel: '25 janvier 1932', era: 'copper',
+        shortTitle: 'Réseau transcanadien TCTS',
+        title: 'Achèvement du Réseau téléphonique transcanadien (TCTS)',
+        body: 'Bell Canada et les compagnies provinciales inaugurent le Trans-Canada Telephone System : une artère continue de près de 6 800 km reliant Halifax à Vancouver entièrement en sol canadien, traversant le Bouclier canadien, les Prairies et les Rocheuses.',
+        coords: '44.6488° N, 63.5752° W → 49.2827° N, 123.1207° W',
+        medium: 'Lignes cuivre + stations de répéteurs', scale: '~6 800 km d’un océan à l’autre',
+        photo: 'bell_assets/1932.jpg',
+        caption: 'Monteurs de lignes travaillant sur les poteaux de la grande dorsale en cuivre des années 1930.',
+        view: { lat: 50.0, lon: -95.0, zoom: 4 }
+      },
+      {
+        id: '1947', year: 1947, dateLabel: '1947', era: 'wireless',
+        shortTitle: '1er radiotéléphone mobile',
+        title: 'Lancement du premier service de radiotéléphone mobile au Canada',
+        body: 'Bien avant le cellulaire moderne, Bell lance le premier service commercial de téléphone mobile installé à bord de véhicules à Montréal et Toronto, combinant émetteurs radio VHF et raccordement au réseau téléphonique filaire.',
+        coords: '45.5017° N, 73.5673° W · 43.6532° N, 79.3832° W',
+        medium: 'Radiotéléphonie VHF véhiculée', scale: 'Corridors urbains MTL & TO',
+        photo: 'bell_assets/1947.jpg',
+        caption: 'Automobiliste canadien utilisant l’un des tout premiers radiotéléphones mobiles VHF embarqués (1947).',
+        view: { lat: 44.6, lon: -76.5, zoom: 6 }
+      },
+      {
+        id: '1953', year: 1953, dateLabel: '1953', era: 'microwave',
+        shortTitle: 'Micro-ondes TO–OTT–MTL',
+        title: 'Première liaison hertzienne par micro-ondes Toronto–Ottawa–Montréal',
+        body: 'Pour répondre à l’essor fulgurant des appels longue distance et diffuser en direct les nouvelles émissions de télévision de Radio-Canada/CBC, Bell met en service son premier corridor de relais micro-ondes entre Toronto, Ottawa et Montréal.',
+        coords: '43.6532° N, 79.3832° W → 45.4215° N, 75.6972° W → 45.5022° N, 73.5644° W',
+        medium: 'Tours relais micro-ondes', scale: 'Voix simultanée + signal TV',
+        photo: 'bell_assets/1958.jpg',
+        caption: 'Tour relais micro-ondes à antennes cornet-réflecteur déployée sur le relief canadien.',
+        view: { lat: 44.8, lon: -76.5, zoom: 7 }
+      },
+      {
+        id: '1958', year: 1958, dateLabel: '1er juillet 1958', era: 'microwave',
+        shortTitle: 'Dorsale micro-ondes 139 tours',
+        title: 'Achèvement du réseau hertzien transcanadien (139 tours)',
+        body: 'Plus long réseau micro-ondes au monde à son inauguration, cette chaîne de 139 tours en visibilité directe relie Sydney (Nouvelle-Écosse) à Victoria (Colombie-Britannique) sur 6 275 km, formant l’épine dorsale téléphonique et télévisuelle du Canada.',
+        coords: '46.1368° N, 60.1942° W → 48.4284° N, 123.3656° W',
+        medium: '139 tours relais micro-ondes', scale: '6 275 km · Appels + TV en direct',
+        photo: 'bell_assets/1958.jpg',
+        caption: 'Tour du réseau hertzien transcanadien dominant les forêts et lacs du Bouclier canadien (1958).',
+        view: { lat: 50.0, lon: -94.0, zoom: 4 }
+      },
+      {
+        id: '1962', year: 1962, dateLabel: '1962', era: 'microwave',
+        shortTitle: 'Interurbain direct (DDD)',
+        title: 'Généralisation de la composition interurbaine directe (DDD)',
+        body: 'Les abonnés canadiens peuvent désormais composer directement leurs appels longue distance grâce aux indicatifs régionaux, routés automatiquement à travers la dorsale micro-ondes et les grands centres de transit.',
+        coords: '45.4215° N, 75.6972° W (Réseau interurbain national)',
+        medium: 'Commutation interurbaine automatisée', scale: 'Indicatifs régionaux nationaux',
+        photo: 'bell_assets/1924.jpg',
+        caption: 'Commutateurs automatiques interurbains permettant la composition directe (DDD) partout au Canada.',
+        view: { lat: 49.5, lon: -90.0, zoom: 4 }
+      },
+      {
+        id: '1967', year: 1967, dateLabel: '1967', era: 'microwave',
+        shortTitle: 'Central ESS #1 (Expo 67)',
+        title: 'Premier central électronique (ESS #1) et clavier Touch-Tone',
+        body: 'À l’occasion d’Expo 67 à Montréal, Bell met en service son premier central à commutation électronique piloté par ordinateur et popularise le téléphone à clavier à tonalités (Touch-Tone), marquant le début de l’informatisation du réseau.',
+        coords: '45.5022° N, 73.5644° W (Montréal / Île Sainte-Hélène, QC)',
+        medium: 'Commutation électronique ESS #1', scale: 'Routage piloté par ordinateur',
+        photo: 'bell_assets/1929.jpg',
+        caption: 'L’édifice Bell à Montréal et les grands centraux urbains accueillent les premiers commutateurs électroniques ESS #1.',
+        view: { lat: 45.505, lon: -73.55, zoom: 11 }
+      },
+      {
+        id: '1972', year: 1972, dateLabel: '9 novembre 1972', era: 'microwave',
+        shortTitle: 'Satellite Anik A1 (Grand Nord)',
+        title: 'Lancement d’Anik A1 : le Grand Nord connecté par satellite',
+        body: 'Telesat Canada (dont Bell est un partenaire fondateur clé) lance Anik A1, premier satellite géostationnaire commercial national au monde. Pour la première fois, des communautés arctiques comme Yellowknife et Iqaluit reçoivent le téléphone longue distance et la télévision en direct.',
+        coords: '62.4540° N, 114.3718° W (Yellowknife) · 63.7467° N, 68.5170° W (Iqaluit)',
+        medium: 'Satellite géostationnaire + stations terriennes', scale: 'Couverture de l’Arctique canadien',
+        photo: 'bell_assets/1972.jpg',
+        caption: 'Station terrienne parabolique du réseau Anik dans la toundra arctique canadienne (1972).',
+        view: { lat: 57.5, lon: -94.0, zoom: 3 }
+      },
+      {
+        id: '1973', year: 1973, dateLabel: '1973', era: 'microwave',
+        shortTitle: 'Dataroute (1er réseau numérique)',
+        title: 'Dataroute : premier réseau commercial numérique national au monde',
+        body: 'Bell Canada lance Dataroute, permettant aux banques, universités et entreprises de transmettre des données informatiques numériques d’un bout à l’autre du pays avec une fiabilité inédite et à une fraction du coût de l’analogique.',
+        coords: '45.4215° N, 75.6972° W (Nœud central national)',
+        medium: 'Transmission numérique dédiée', scale: 'Jusqu’à 56 kbit/s (révolutionnaire)',
+        photo: 'bell_assets/1977.jpg',
+        caption: 'L’arrivée de la transmission numérique transforme les centraux en véritables nœuds de données.',
+        view: { lat: 50.5, lon: -94.0, zoom: 4 }
+      },
+      {
+        id: '1977', year: 1977, dateLabel: '1977', era: 'fiber',
+        shortTitle: '1re fibre optique (Montréal)',
+        title: 'Pionnier mondial de la fibre optique sur réseau public actif',
+        body: 'Avec le soutien de Recherches Bell-Northern (BNR), Bell Canada devient la première entreprise de télécommunications au monde à tester et exploiter la fibre optique sur un réseau public réel à Montréal, transportant voix et données par impulsions laser dans des brins de verre.',
+        coords: '45.5022° N, 73.5644° W (Centraux de Bell, centre-ville de Montréal, QC)',
+        medium: 'Fibre optique (impulsions laser)', scale: 'Première mondiale en réseau actif',
+        photo: 'bell_assets/1977.jpg',
+        caption: 'Ingénieur inspectant des brins de fibre optique éclairés par laser dans un laboratoire de Montréal (1977).',
+        view: { lat: 45.502, lon: -73.564, zoom: 12 }
+      },
+      {
+        id: '1985', year: 1985, dateLabel: '1er juillet 1985', era: 'wireless',
+        shortTitle: 'Bell Cellulaire (1G)',
+        title: 'Naissance du réseau cellulaire canadien (Bell Cellulaire)',
+        body: 'Bell déploie ses premières stations cellulaires analogiques (1G) dans les corridors de Montréal et Toronto. Les premiers téléphones portatifs et de voiture s’affranchissent du fil, amorçant quatre décennies d’évolution mobile.',
+        coords: '45.5017° N, 73.5673° W (Montréal) · 43.6532° N, 79.3832° W (Toronto)',
+        medium: 'Antennes cellulaires analogiques (1G)', scale: 'Corridors urbains MTL & TO',
+        photo: 'bell_assets/1985.jpg',
+        caption: 'Installation d’antennes cellulaires sur un toit du centre-ville de Montréal à la fin des années 1980.',
+        view: { lat: 45.502, lon: -73.567, zoom: 10 }
+      },
+      {
+        id: '1990', year: 1990, dateLabel: '1990', era: 'fiber',
+        shortTitle: 'Dorsale fibre transcanadienne',
+        title: 'Achèvement de la dorsale transcanadienne en fibre optique',
+        body: 'Après une décennie de travaux majeurs, la fibre optique remplace définitivement le cuivre et les micro-ondes comme artère principale du pays sur plus de 7 000 km d’un océan à l’autre, multipliant exponentiellement la bande passante nationale.',
+        coords: '44.6488° N, 63.5752° W → 49.2827° N, 123.1207° W',
+        medium: 'Dorsale fibre optique longue distance', scale: '> 7 000 km tout-optique',
+        photo: 'bell_assets/1908.jpg',
+        caption: 'Pose des grandes artères optiques souterraines remplaçant les anciens conduits de cuivre.',
+        view: { lat: 50.0, lon: -94.0, zoom: 4 }
+      },
+      {
+        id: '1995', year: 1995, dateLabel: '1995', era: 'fiber',
+        shortTitle: 'Sympatico & Internet DSL',
+        title: 'Lancement d’Internet Sympatico et arrivée du haut débit DSL',
+        body: 'Alors que la dorsale nationale est tout-optique, Bell lance Sympatico et déploie la technologie DSL sur la boucle locale en cuivre résidentielle, permettant aux foyers canadiens de passer du modem téléphonique à Internet haute vitesse.',
+        coords: '43.6532° N, 79.3832° W ↔ 46.8139° N, 71.2080° W · St. John’s (47.56° N)',
+        medium: 'Dorsale fibre + boucle cuivre DSL', scale: 'Premiers Mbit/s résidentiels',
+        photo: 'bell_assets/1977.jpg',
+        caption: 'Architecture hybride : dorsale optique interurbaine et dernier kilomètre en cuivre DSL.',
+        view: { lat: 48.0, lon: -82.0, zoom: 4 }
+      },
+      {
+        id: '2001', year: 2001, dateLabel: '2001', era: 'fiber',
+        shortTitle: 'Cœur IP/MPLS & Mobile 1X',
+        title: 'Modernisation vers un cœur IP/MPLS optique et données mobiles 1X',
+        body: 'Le trafic Internet dépasse désormais la voix traditionnelle. Bell déploie une dorsale optique IP/MPLS haute capacité pour les entreprises et lance les premières données mobiles numériques haute vitesse (CDMA 1X) sur son réseau cellulaire.',
+        coords: '45.5017° N, 73.5673° W · 43.6532° N, 79.3832° W',
+        medium: 'Dorsale optique IP/MPLS + 2.5G 1X', scale: 'Convergence voix & données IP',
+        photo: 'bell_assets/1985.jpg',
+        caption: 'Modernisation des sites cellulaires et des routeurs optiques pour l’ère Internet.',
+        view: { lat: 49.5, lon: -92.0, zoom: 4 }
+      },
+      {
+        id: '2006', year: 2006, dateLabel: '2006', era: 'fiber',
+        shortTitle: 'Bell Aliant & pilotes FTTN',
+        title: 'Création de Bell Aliant et premiers nœuds fibre de quartier (FTTN)',
+        body: 'Regroupant les réseaux de l’Atlantique et des régions rurales de l’Ontario et du Québec, Bell Aliant devient un laboratoire d’avant-garde pour la fibre résidentielle, tandis que Bell installe ses premiers cabinets de fibre jusqu’au quartier (FTTN).',
+        coords: '44.6488° N, 63.5752° W (Halifax, N.-É.) · 46.0878° N, 64.7782° W (Moncton)',
+        medium: 'Fibre jusqu’au nœud (FTTN)', scale: 'Maritimes, QC et ON',
+        photo: 'bell_assets/2026.jpg',
+        caption: 'Déploiement des armoires optiques de rue rapprochant la fibre des quartiers résidentiels.',
+        view: { lat: 46.0, lon: -65.0, zoom: 6 }
+      },
+      {
+        id: '2009', year: 2009, dateLabel: 'Novembre 2009', era: 'wireless',
+        shortTitle: 'Réseau national HSPA+',
+        title: 'Lancement du réseau sans-fil national HSPA+ (3G+)',
+        body: 'En partenariat d’infrastructure avec TELUS, Bell construit en un temps record un réseau sans-fil HSPA+ couvrant 93 % de la population canadienne, abandonnant le CDMA pour s’aligner sur le standard mondial des téléphones intelligents.',
+        coords: '49.2827° N, 123.1207° W ↔ 44.6488° N, 63.5752° W',
+        medium: 'Réseau mobile HSPA+ (3G+)', scale: '93 % des Canadiens · 21 Mbit/s',
+        photo: 'bell_assets/1985.jpg',
+        caption: 'Modernisation des tours cellulaires canadiennes pour l’explosion des smartphones.',
+        view: { lat: 50.0, lon: -95.0, zoom: 4 }
+      },
+      {
+        id: '2010', year: 2010, dateLabel: '2010', era: 'fiber',
+        shortTitle: 'Bell Fibe & début FTTH',
+        title: 'Lancement de Bell Fibe et début de la Fibre jusqu’au domicile (FTTH)',
+        body: 'Bell lance Bell Fibe (Internet et télévision IP Fibe TV) et amorce un plan pluriannuel de plusieurs milliards de dollars pour tirer la fibre optique directement jusque dans les maisons et immeubles (FTTH), préparant la retraite du cuivre.',
+        coords: '46.8139° N, 71.2080° W (Québec) · 45.5017° N, 73.5673° W (Montréal)',
+        medium: 'FTTN puis Fibre jusqu’au domicile (FTTH)', scale: 'Dizaines à centaines de Mbit/s',
+        photo: 'bell_assets/2026.jpg',
+        caption: 'Épissurage de câbles de fibre optique destinés aux raccordements résidentiels FTTH.',
+        view: { lat: 45.8, lon: -73.0, zoom: 6 }
+      },
+      {
+        id: '2011', year: 2011, dateLabel: 'Septembre 2011', era: 'wireless',
+        shortTitle: 'Réseau mobile 4G LTE',
+        title: 'Lancement du réseau mobile très haut débit 4G LTE',
+        body: 'Bell active son réseau 4G LTE dans les grands centres urbains (Toronto, Montréal, Ottawa, Halifax) puis à travers le pays, alimenté par la fibre optique déployée jusqu’aux tours cellulaires pour supporter la vidéo mobile en haute définition.',
+        coords: '43.6532° N, 79.3832° W · 45.5017° N, 73.5673° W',
+        medium: 'Antennes 4G LTE + liaison fibre aux tours', scale: 'Très haut débit mobile national',
+        photo: 'bell_assets/1985.jpg',
+        caption: 'Tours cellulaires modernisées à l’échelle canadienne pour l’arrivée de la 4G LTE.',
+        view: { lat: 45.2, lon: -76.0, zoom: 6 }
+      },
+      {
+        id: '2015', year: 2015, dateLabel: '2015', era: 'fiber',
+        shortTitle: 'Gigabit Fibe (1 Gbit/s)',
+        title: 'Lancement de Gigabit Fibe (1 Gbit/s sur fibre pure) et Projet Toronto',
+        body: 'Bell franchit le cap symbolique du gigabit résidentiel grâce au FTTH et lance le « Projet Gigabit » pour raccorder plus d’un million de foyers et d’entreprises de Toronto directement en fibre optique pure.',
+        coords: '43.6532° N, 79.3832° W (Toronto) · 45.5017° N, 73.5673° W (Montréal)',
+        medium: 'Fibre optique pure (GPON FTTH)', scale: 'Jusqu’à 1 Gbit/s résidentiel',
+        photo: 'bell_assets/1977.jpg',
+        caption: 'Technologie optique haute capacité alimentant la fibre résidentielle 1 Gbit/s à Toronto et Montréal.',
+        view: { lat: 44.5, lon: -76.8, zoom: 6 }
+      },
+      {
+        id: '2017', year: 2017, dateLabel: 'Mars 2017', era: 'fiber',
+        shortTitle: 'Acquisition Bell MTS (MB)',
+        title: 'Acquisition de MTS : expansion de la fibre et du mobile au Manitoba',
+        body: 'Bell acquiert Manitoba Telecom Services pour former Bell MTS, investissant massivement pour déployer la fibre optique directe (FTTH) à Winnipeg et moderniser la couverture sans-fil à travers le Manitoba.',
+        coords: '49.8951° N, 97.1384° W (Winnipeg, Manitoba)',
+        medium: 'Fibre pure FTTH + LTE-Advanced', scale: 'Expansion majeure dans l’Ouest',
+        photo: 'bell_assets/2026.jpg',
+        caption: 'Intégration et modernisation optique du réseau manitobain sous la bannière Bell MTS.',
+        view: { lat: 49.9, lon: -97.14, zoom: 7 }
+      },
+      {
+        id: '2020', year: 2020, dateLabel: 'Juin 2020', era: 'wireless',
+        shortTitle: 'Lancement 5G & Fibre pure',
+        title: 'Lancement du réseau mobile 5G et accélération du FTTH',
+        body: 'Bell active son réseau mobile 5G à Montréal, Toronto, Calgary, Edmonton et Vancouver tout en accélérant les investissements en capital pour raccorder des centaines de milliers de nouveaux foyers par an en fibre optique pure.',
+        coords: '49.2827° N, 123.1207° W ↔ 45.5017° N, 73.5673° W',
+        medium: 'Antennes 5G + dorsale fibre optique', scale: 'Faible latence · 1,5 Gbit/s FTTH',
+        photo: 'bell_assets/1985.jpg',
+        caption: 'Modernisation des sites sans-fil et déploiement 5G dans les métropoles canadiennes.',
+        view: { lat: 50.0, lon: -94.0, zoom: 4 }
+      },
+      {
+        id: '2022', year: 2022, dateLabel: '2022', era: 'fiber',
+        shortTitle: 'Fibre 8 Gbit/s & 5G+',
+        title: 'Fibre symétrique 8 Gbit/s et déploiement du spectre 5G+ (3500 MHz)',
+        body: 'Grâce à la technologie optique XGS-PON, Bell devient le premier grand opérateur canadien à offrir jusqu’à 8 Gbit/s symétriques aux foyers, tout en activant la 5G+ en bande moyenne (3500 MHz) pour des vitesses mobiles record.',
+        coords: '43.6532° N, 79.3832° W · 45.5017° N, 73.5673° W',
+        medium: 'Fibre XGS-PON + 5G+ (3500 MHz)', scale: 'Jusqu’à 8 Gbit/s symétriques',
+        photo: 'bell_assets/2026.jpg',
+        caption: 'Raccordement optique XGS-PON et tour 5G+ à la tombée du jour dans une métropole canadienne.',
+        view: { lat: 45.0, lon: -76.0, zoom: 6 }
+      },
+      {
+        id: '2026', year: 2026, dateLabel: '2024–2026', era: 'fiber',
+        shortTitle: '~8 M foyers FTTH & 5G+ SA',
+        title: 'Expansion rurale, plateau à ~8 millions de locaux FTTH et 5G autonome',
+        body: 'Après une forte expansion rurale subventionnée en Ontario, au Québec et dans les Maritimes (2024), l’empreinte fibre pure de Bell atteint environ 8 millions de locaux desservis (2025–2026), avec un virage stratégique vers l’adoption client, la 5G autonome (SA) et l’automatisation logicielle du réseau.',
+        coords: '49.8951° N, 97.1384° W → 47.5615° N, 52.7126° W (Empreinte FTTH & 5G+ nationale)',
+        medium: 'Fibre pure FTTH (XGS-PON) & 5G+ SA', scale: '~8 M de foyers · 8 Gbit/s',
+        photo: 'bell_assets/2026.jpg',
+        caption: 'Infrastructure moderne tout-optique et 5G+ reliant des millions de foyers canadiens (2026).',
+        view: { lat: 49.5, lon: -88.0, zoom: 4 }
+      }
+    ];
+
+    // =========================================================================
+    // 3. REAL INTERACTIVE LEAFLET MAP + REAL-TIME CANVAS PACKET OVERLAY
+    // =========================================================================
+    // Uses OpenStreetMap tiles (100% free, zero API key, proven working in local file://)
+    // with instant CSS cartographic themes (Sombre, Archive sépia, Clair)
+    const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    });
+
+    const map = L.map('leaflet-map', {
+      center: [43.168, -80.324],
+      zoom: 12,
+      zoomControl: false,
+      attributionControl: true
+    });
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    osmLayer.addTo(map);
+    map.getContainer().classList.add('map-theme-dark');
+
+    // Custom Canvas overlay inside Leaflet's overlayPane for 60 FPS network traffic!
+    const netCanvas = document.createElement('canvas');
+    netCanvas.style.position = 'absolute';
+    netCanvas.style.top = '0';
+    netCanvas.style.left = '0';
+    netCanvas.style.pointerEvents = 'none';
+    netCanvas.style.zIndex = '410';
+    map.getContainer().appendChild(netCanvas);
+    const nctx = netCanvas.getContext('2d');
+
+    const markerLayer = L.layerGroup().addTo(map);
+    const markersByKey = {};
+
+    function resizeNetCanvas() {
+      const sz = map.getSize();
+      const dpr = window.devicePixelRatio || 1;
+      netCanvas.width = sz.x * dpr;
+      netCanvas.height = sz.y * dpr;
+      netCanvas.style.width = sz.x + 'px';
+      netCanvas.style.height = sz.y + 'px';
+      nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    map.on('resize', resizeNetCanvas);
+    resizeNetCanvas();
+
+    // Animated real-time packets
+    const packets = [];
+    for (let i = 0; i < 85; i++) {
+      packets.push({
+        linkIdx: i % LINKS.length,
+        t: Math.random(),
+        dir: Math.random() > 0.5 ? 1 : -1,
+        speed: 0.004 + Math.random() * 0.008
+      });
+    }
+
+    let currentIdx = 0;
+    let playTimer = null;
+
+    function getLinkTech(link, year) {
+      if (link.fiberYear && year >= link.fiberYear) return 'fiber';
+      if (link.mwYear && year >= link.mwYear) return 'microwave';
+      return link.tech;
+    }
+
+    function updateMapMarkers(year) {
+      markerLayer.clearLayers();
+      Object.entries(NODES).forEach(([key, n]) => {
+        if (year < n.since) return;
+        const col = year >= 2010 ? '#0ea5e9'
+          : (year >= 1977 && key === 'montreal') ? '#0ea5e9'
+          : (year >= 1958 && year < 1977) ? '#c084fc'
+          : '#f59e0b';
+
+        const marker = L.circleMarker([n.lat, n.lon], {
+          radius: 6,
+          fillColor: col,
+          color: '#ffffff',
+          weight: 1.6,
+          opacity: 1,
+          fillOpacity: 0.95
+        }).addTo(markerLayer);
+
+        marker.bindPopup(`
+          <div style="font-size:12px; line-height:1.45; min-width:190px;">
+            <strong style="font-size:13px; color:#fff;">${n.name}</strong><br/>
+            <span style="font-family:'JetBrains Mono',monospace; color:#38bdf8; font-size:11px;">
+              ${n.lat.toFixed(4)}° N, ${Math.abs(n.lon).toFixed(4)}° W
+            </span><br/>
+            <span style="color:#94a3b8;">${n.addr}</span><br/>
+            <span style="color:#cbd5e1;">Connecté depuis <strong>${n.since}</strong></span>
+          </div>
+        `);
+        markersByKey[key] = marker;
+      });
+    }
+
+    let animTime = 0;
+    function renderNetworkLoop() {
+      animTime += 0.016;
+      const sz = map.getSize();
+      nctx.clearRect(0, 0, sz.x, sz.y);
+
+      const ev = EVENTS[currentIdx];
+      const year = ev.year;
+
+      const activeLinks = [];
+      LINKS.forEach((link, idx) => {
+        if (year < link.since) return;
+        const na = NODES[link.a], nb = NODES[link.b];
+        const pa = map.latLngToContainerPoint([na.lat, na.lon]);
+        const pb = map.latLngToContainerPoint([nb.lat, nb.lon]);
+        const tech = getLinkTech(link, year);
+        const col = ERA_META[tech].color;
+        activeLinks.push({ idx, pa, pb, tech, col });
+
+        // Glowing underlay
+        nctx.save();
+        nctx.strokeStyle = col;
+        nctx.lineWidth = tech === 'fiber' ? 4.2 : 3;
+        nctx.globalAlpha = 0.28;
+        nctx.lineCap = 'round';
+        nctx.beginPath();
+        nctx.moveTo(pa.x, pa.y);
+        nctx.lineTo(pb.x, pb.y);
+        nctx.stroke();
+
+        // Crisp core line
+        nctx.lineWidth = tech === 'fiber' ? 2.2 : 1.7;
+        nctx.globalAlpha = 0.9;
+        if (tech === 'microwave') nctx.setLineDash([6, 5]);
+        nctx.beginPath();
+        nctx.moveTo(pa.x, pa.y);
+        nctx.lineTo(pb.x, pb.y);
+        nctx.stroke();
+        nctx.restore();
+      });
+
+      // Live packets / laser photons traveling along real map routes
+      packets.forEach(p => {
+        const al = activeLinks.find(l => l.idx === p.linkIdx);
+        if (!al) return;
+        const speedMult = al.tech === 'fiber' ? 1.85 : al.tech === 'microwave' ? 1.25 : 0.7;
+        p.t += p.speed * speedMult * p.dir;
+        if (p.t > 1) { p.t = 1; p.dir = -1; }
+        if (p.t < 0) { p.t = 0; p.dir = 1; }
+
+        const x = al.pa.x + (al.pb.x - al.pa.x) * p.t;
+        const y = al.pa.y + (al.pb.y - al.pa.y) * p.t;
+
+        nctx.save();
+        nctx.fillStyle = al.col;
+        nctx.globalAlpha = 0.35;
+        nctx.beginPath();
+        nctx.arc(x, y, al.tech === 'fiber' ? 6.5 : 4.5, 0, Math.PI * 2);
+        nctx.fill();
+
+        nctx.fillStyle = '#ffffff';
+        nctx.globalAlpha = 0.95;
+        nctx.beginPath();
+        nctx.arc(x, y, al.tech === 'fiber' ? 2.4 : 1.9, 0, Math.PI * 2);
+        nctx.fill();
+        nctx.restore();
+      });
+
+      // Expanding 5G / Cellular rings (from 1985 onward)
+      if (year >= 1985) {
+        const cellKeys = year >= 2020
+          ? ['vancouver', 'calgary', 'winnipeg', 'toronto', 'ottawa', 'montreal', 'quebec', 'halifax']
+          : ['montreal', 'toronto'];
+        cellKeys.forEach((key, i) => {
+          const n = NODES[key];
+          const pt = map.latLngToContainerPoint([n.lat, n.lon]);
+          const phase = (animTime * 0.7 + i * 0.33) % 1;
+          const r = 7 + phase * (year >= 2020 ? 28 : 20);
+          nctx.save();
+          nctx.strokeStyle = '#10b981';
+          nctx.lineWidth = 1.6;
+          nctx.globalAlpha = (1 - phase) * 0.8;
+          nctx.beginPath();
+          nctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+          nctx.stroke();
+          nctx.restore();
+        });
+      }
+
+      requestAnimationFrame(renderNetworkLoop);
+    }
+    requestAnimationFrame(renderNetworkLoop);
+
+    // =========================================================================
+    // 4. BOTTOM TIMELINEJS-STYLE PROPORTIONAL TRACK
+    // =========================================================================
+    const track = document.getElementById('timeline-track');
+    const scrollBox = document.getElementById('timeline-scroll');
+    const MIN_YEAR = 1874;
+    const MAX_YEAR = 2030;
+    const PX_PER_YEAR = 28; // generous horizontal spacing so flags stay readable
+    const TRACK_W = (MAX_YEAR - MIN_YEAR) * PX_PER_YEAR + 260;
+    track.style.width = TRACK_W + 'px';
+
+    function yearToX(year) {
+      return 120 + (year - MIN_YEAR) * PX_PER_YEAR;
+    }
+
+    // Decade gridlines
+    for (let dec = 1880; dec <= 2020; dec += 10) {
+      const tick = document.createElement('div');
+      tick.className = 'decade-tick';
+      tick.style.left = yearToX(dec) + 'px';
+      const lbl = document.createElement('span');
+      lbl.className = 'decade-label';
+      lbl.textContent = dec;
+      tick.appendChild(lbl);
+      track.appendChild(tick);
+    }
+
+    const flagEls = [];
+    const stemEls = [];
+    const dotEls = [];
+
+    // 3 staggered vertical rows so adjacent flags (e.g. 1876/1878/1880 or 2009/2010/2011) never collide
+    const ROW_TOPS = [10, 56, 102];
+
+    EVENTS.forEach((ev, i) => {
+      const x = yearToX(ev.year);
+      const row = i % 3;
+      const top = ROW_TOPS[row];
+      const era = ERA_META[ev.era];
+
+      const stem = document.createElement('div');
+      stem.className = 'tl-stem';
+      stem.style.left = x + 'px';
+      stem.style.top = (top + 38) + 'px';
+      track.appendChild(stem);
+      stemEls.push(stem);
+
+      const dot = document.createElement('div');
+      dot.className = 'tl-dot';
+      dot.style.left = x + 'px';
+      dot.style.background = era.color;
+      track.appendChild(dot);
+      dotEls.push(dot);
+
+      const flag = document.createElement('button');
+      flag.type = 'button';
+      flag.className = 'tl-flag';
+      flag.style.left = (x - 14) + 'px';
+      flag.style.top = top + 'px';
+      flag.innerHTML = `
+        <span class="tl-flag-bar" style="background:${era.color}"></span>
+        <img src="${ev.photo}" alt="${ev.year}" loading="lazy" />
+        <span class="tl-flag-text">
+          <span class="tl-flag-year">${ev.year}</span>
+          <span class="tl-flag-title">${ev.shortTitle}</span>
+        </span>
+      `;
+      flag.addEventListener('click', () => {
+        stopAutoplay();
+        selectEvent(i);
+      });
+      track.appendChild(flag);
+      flagEls.push(flag);
+    });
+
+    // Drag-to-scroll on bottom timeline
+    let isDragTrack = false, startTrackX = 0, startScrollL = 0;
+    scrollBox.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.tl-flag')) return;
+      isDragTrack = true;
+      startTrackX = e.pageX - scrollBox.offsetLeft;
+      startScrollL = scrollBox.scrollLeft;
+    });
+    window.addEventListener('mouseup', () => { isDragTrack = false; });
+    scrollBox.addEventListener('mousemove', (e) => {
+      if (!isDragTrack) return;
+      e.preventDefault();
+      const x = e.pageX - scrollBox.offsetLeft;
+      scrollBox.scrollLeft = startScrollL - (x - startTrackX) * 1.3;
+    });
+
+    // =========================================================================
+    // 5. EVENT SELECTION, HASH SYNC, LIGHTBOX & CONTROLS
+    // =========================================================================
+    const elPhoto = document.getElementById('event-photo');
+    const elPhotoTag = document.getElementById('photo-tag');
+    const elPhotoCap = document.getElementById('photo-caption');
+    const elMapLive = document.getElementById('map-live-label');
+    const elDate = document.getElementById('story-date');
+    const elEra = document.getElementById('story-era');
+    const elStep = document.getElementById('story-step');
+    const elTitle = document.getElementById('story-title');
+    const elBody = document.getElementById('story-body');
+    const elCoords = document.getElementById('spec-coords');
+    const elMedium = document.getElementById('spec-medium');
+    const elScale = document.getElementById('spec-scale');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+
+    function selectEvent(idx, instantMap = false) {
+      currentIdx = Math.max(0, Math.min(EVENTS.length - 1, idx));
+      const ev = EVENTS[currentIdx];
+      const era = ERA_META[ev.era];
+
+      // Update Editorial Story
+      elDate.textContent = ev.dateLabel;
+      elEra.textContent = era.label;
+      elEra.style.color = era.color;
+      elEra.style.borderColor = era.color;
+      elStep.textContent = `${currentIdx + 1} / ${EVENTS.length}`;
+      elTitle.textContent = ev.title;
+      elBody.textContent = ev.body;
+      elCoords.textContent = ev.coords;
+      elMedium.textContent = ev.medium;
+      elScale.textContent = ev.scale;
+
+      // Update Archival Photo
+      elPhoto.src = ev.photo;
+      elPhoto.alt = ev.title;
+      elPhotoTag.textContent = `Archive · ${ev.year}`;
+      elPhotoCap.textContent = ev.caption;
+
+      // Update Map Markers & FlyTo real GPS coordinates
+      elMapLive.textContent = `Carte temps réel · ${ev.year}`;
+      updateMapMarkers(ev.year);
+      if (instantMap) {
+        map.setView([ev.view.lat, ev.view.lon], ev.view.zoom, { animate: false });
+      } else {
+        map.flyTo([ev.view.lat, ev.view.lon], ev.view.zoom, { duration: 1.15, easeLinearity: 0.25 });
+      }
+
+      // Highlight Timeline Flag & Center in Dock
+      flagEls.forEach((f, i) => f.classList.toggle('active', i === currentIdx));
+      stemEls.forEach((s, i) => s.classList.toggle('active', i === currentIdx));
+      dotEls.forEach((d, i) => d.classList.toggle('active', i === currentIdx));
+
+      const targetX = yearToX(ev.year) - scrollBox.clientWidth / 2 + 65;
+      scrollBox.scrollTo({ left: Math.max(0, targetX), behavior: instantMap ? 'auto' : 'smooth' });
+
+      btnPrev.disabled = currentIdx === 0;
+      btnNext.disabled = currentIdx === EVENTS.length - 1;
+
+      // Update URL hash (#event-1876 ... #event-2026) just like Archives de Longueuil
+      if (history.replaceState) {
+        history.replaceState(null, '', `#event-${ev.id}`);
+      }
+    }
+
+    // Basemap theme switcher (instant CSS switch on reliable OSM tiles)
+    document.querySelectorAll('.segmented button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.segmented button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const key = btn.dataset.basemap;
+        const container = map.getContainer();
+        container.classList.remove('map-theme-dark', 'map-theme-sepia', 'map-theme-light');
+        container.classList.add(`map-theme-${key}`);
+      });
+    });
+
+    // Refocus map on current event
+    document.getElementById('btn-refocus').addEventListener('click', () => {
+      const ev = EVENTS[currentIdx];
+      map.flyTo([ev.view.lat, ev.view.lon], ev.view.zoom, { duration: 0.9 });
+    });
+
+    // Prev / Next & Keyboard
+    btnPrev.addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx - 1); });
+    btnNext.addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx + 1); });
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.classList.contains('open')) {
+        if (e.key === 'Escape') lightbox.classList.remove('open');
+        return;
+      }
+      if (e.key === 'ArrowLeft')  { stopAutoplay(); selectEvent(currentIdx - 1); }
+      if (e.key === 'ArrowRight') { stopAutoplay(); selectEvent(currentIdx + 1); }
+    });
+
+    // Autoplay
+    const btnPlay = document.getElementById('btn-play');
+    const playIcon = document.getElementById('play-icon');
+    const playLabel = document.getElementById('play-label');
+    const playSpeed = document.getElementById('play-speed');
+
+    function stopAutoplay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      btnPlay.classList.remove('active');
+      playIcon.textContent = '▶';
+      playLabel.textContent = 'Lecture auto';
+    }
+
+    function startAutoplay() {
+      if (playTimer) clearInterval(playTimer);
+      const ms = parseInt(playSpeed.value, 10) || 9000;
+      btnPlay.classList.add('active');
+      playIcon.textContent = '⏸';
+      playLabel.textContent = 'Pause';
+      playTimer = setInterval(() => {
+        if (currentIdx < EVENTS.length - 1) selectEvent(currentIdx + 1);
+        else stopAutoplay();
+      }, ms);
+    }
+
+    playSpeed.addEventListener('change', () => {
+      if (playTimer) startAutoplay();
+    });
+
+    btnPlay.addEventListener('click', () => {
+      if (playTimer) {
+        stopAutoplay();
+      } else {
+        if (currentIdx === EVENTS.length - 1) selectEvent(0);
+        startAutoplay();
+      }
+    });
+
+    // Photo Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCap = document.getElementById('lightbox-cap');
+    document.getElementById('photo-trigger').addEventListener('click', () => {
+      const ev = EVENTS[currentIdx];
+      lightboxImg.src = ev.photo;
+      lightboxCap.textContent = `${ev.dateLabel} — ${ev.caption}`;
+      lightbox.classList.add('open');
+    });
+    document.getElementById('lightbox-close').addEventListener('click', () => lightbox.classList.remove('open'));
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.classList.remove('open'); });
+
+    // Initial load (respect #event-YYYY hash if present)
+    const hashMatch = window.location.hash.match(/^#event-(.+)$/);
+    const startIdx = hashMatch ? Math.max(0, EVENTS.findIndex(e => e.id === hashMatch[1])) : 0;
+    selectEvent(startIdx, true);
+  </script>
+</body>
+</html>
