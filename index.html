@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Histoire du réseau de Bell Canada (1876–2026) — Archives & Carte interactive</title>
+  <meta name="description" content="Frise chronologique interactive et carte réseau temps réel retraçant 150 ans de construction du réseau de Bell Canada, de la première ligne Brantford–Paris (1876) à la fibre optique 8 Gbit/s et la 5G+." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Histoire du réseau de Bell Canada (1876–2026)" />
+  <meta property="og:description" content="30 étapes historiques, photos d'archives BAnQ et carte Leaflet animée en temps réel (cuivre, micro-ondes, satellite Anik A1, fibre optique et 5G+)." />
+  <meta property="og:image" content="https://djfreeken.github.io/bell-canada-timeline/bell_assets/real_1932_banq_interurbain_van_que.jpg" />
+  <meta property="og:url" content="https://djfreeken.github.io/bell-canada-timeline/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M32 14c-8 0-13 6-13 14v9l-4 6h34l-4-6v-9c0-8-5-14-13-14zm0 38a5 5 0 0 0 5-5H27a5 5 0 0 0 5 5z' fill='%23fff'/%3E%3C/svg%3E" />
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -611,6 +619,64 @@
       cursor: pointer;
     }
 
+    .map-card.fullscreen {
+      position: fixed !important;
+      inset: 14px !important;
+      z-index: 950 !important;
+      height: auto !important;
+      border-radius: 14px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+    }
+
+    .autoplay-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8, #10b981);
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .legend-filter {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .legend-filter:hover { color: var(--text); background: var(--surface-2); }
+    .legend-filter.active {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .tl-flag.dimmed { opacity: 0.24; }
+    .tl-dot.dimmed { opacity: 0.24; }
+
+    .share-btn {
+      margin-left: auto;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .share-btn:hover { color: var(--text); border-color: #38bdf8; }
+    .share-btn.copied { color: #34d399; border-color: #10b981; }
+
     /* Responsive adjustments */
     @media (max-width: 1080px) {
       .stage {
@@ -778,8 +844,8 @@
       <section class="media-col">
         <div class="photo-card">
           <div id="photo-trigger" class="photo-wrap" title="Cliquer pour agrandir la photo d'archive">
-            <img id="event-photo" src="bell_assets/1876.jpg" alt="Photo d'archive" />
-            <span id="photo-tag" class="photo-tag">Archive · 1876</span>
+            <img id="event-photo" src="bell_assets/real_1876_bell_homestead.jpg" alt="Photo d'archive" />
+            <span id="photo-tag" class="photo-tag">Photo réelle · 1876</span>
           </div>
           <div id="photo-caption" class="photo-caption">
             Légende de la photo.
@@ -787,13 +853,16 @@
           <div id="photo-credit" class="photo-credit"></div>
         </div>
 
-        <div class="map-card">
+        <div id="map-card" class="map-card">
           <div class="map-card-header">
             <span class="map-pill">
               <span class="live-dot"></span>
               <span id="map-live-label">Carte temps réel · 1876</span>
             </span>
-            <button id="btn-refocus" type="button" class="map-pill" style="cursor:pointer;">⌖ Recentrer</button>
+            <div style="display:flex; gap:6px;">
+              <button id="btn-refocus" type="button" class="map-pill" style="cursor:pointer;">⌖ Recentrer</button>
+              <button id="btn-map-fs" type="button" class="map-pill" style="cursor:pointer;" title="Agrandir la carte">⛶</button>
+            </div>
           </div>
           <div id="leaflet-map"></div>
         </div>
@@ -805,6 +874,7 @@
           <span id="story-date" class="story-date">10 AOÛT 1876</span>
           <span id="story-era" class="era-pill">Cuivre</span>
           <span id="story-step" style="font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace;">1 / 30</span>
+          <button id="btn-share" type="button" class="share-btn" title="Copier le lien direct vers cette année">🔗 Partager</button>
         </div>
 
         <h2 id="story-title" class="story-title">Première ligne longue distance au monde</h2>
@@ -832,19 +902,21 @@
 
     <!-- BOTTOM CHRONOLOGICAL TIMELINEJS DOCK -->
     <section class="timeline-dock" aria-label="Frise chronologique 1876-2026">
+      <div id="autoplay-bar" class="autoplay-bar"></div>
       <div class="mobile-nav-bar">
         <button id="mob-prev" type="button" class="mobile-nav-btn">‹ Préc.</button>
         <span id="mob-year" class="mobile-nav-year">1876 · 1/30</span>
         <button id="mob-next" type="button" class="mobile-nav-btn">Suiv. ›</button>
       </div>
       <div class="timeline-legend-bar">
-        <div class="legend-items">
-          <span class="legend-item"><span class="legend-dot" style="background:var(--copper)"></span>Cuivre & Commutation</span>
-          <span class="legend-item"><span class="legend-dot" style="background:var(--microwave)"></span>Micro-ondes, Satellite & Numérique</span>
-          <span class="legend-item"><span class="legend-dot" style="background:var(--fiber)"></span>Fibre optique & FTTH</span>
-          <span class="legend-item"><span class="legend-dot" style="background:var(--wireless)"></span>Radiotéléphone, Cellulaire & 5G+</span>
+        <div class="legend-items" role="group" aria-label="Filtrer par époque">
+          <button type="button" class="legend-filter active" data-era="all">Tout (30)</button>
+          <button type="button" class="legend-filter" data-era="copper"><span class="legend-dot" style="background:var(--copper)"></span>Cuivre</button>
+          <button type="button" class="legend-filter" data-era="microwave"><span class="legend-dot" style="background:var(--microwave)"></span>Micro-ondes & Sat.</button>
+          <button type="button" class="legend-filter" data-era="fiber"><span class="legend-dot" style="background:var(--fiber)"></span>Fibre optique</button>
+          <button type="button" class="legend-filter" data-era="wireless"><span class="legend-dot" style="background:var(--wireless)"></span>Sans-fil & 5G+</button>
         </div>
-        <span>Glisser la frise · Clavier ← / →</span>
+        <span>Glisser · Clavier ← / → · Espace = Lecture</span>
       </div>
       <div id="timeline-scroll" class="timeline-scroll">
         <div id="timeline-track" class="timeline-track">
@@ -1392,7 +1464,10 @@
         const pb = map.latLngToContainerPoint([nb.lat, nb.lon]);
         const tech = getLinkTech(link, year);
         const col = ERA_META[tech].color;
-        activeLinks.push({ idx, pa, pb, tech, col });
+        const isSat = (link.b === 'iqaluit' || link.b === 'yellowknife');
+        const ctrlX = (pa.x + pb.x) / 2;
+        const ctrlY = (pa.y + pb.y) / 2 - (isSat ? Math.min(90, Math.hypot(pb.x - pa.x, pb.y - pa.y) * 0.35) : 0);
+        activeLinks.push({ idx, pa, pb, ctrlX, ctrlY, isSat, tech, col });
 
         // Glowing underlay
         nctx.save();
@@ -1402,16 +1477,18 @@
         nctx.lineCap = 'round';
         nctx.beginPath();
         nctx.moveTo(pa.x, pa.y);
-        nctx.lineTo(pb.x, pb.y);
+        if (isSat) nctx.quadraticCurveTo(ctrlX, ctrlY, pb.x, pb.y);
+        else nctx.lineTo(pb.x, pb.y);
         nctx.stroke();
 
         // Crisp core line
         nctx.lineWidth = tech === 'fiber' ? 2.2 : 1.7;
         nctx.globalAlpha = 0.9;
-        if (tech === 'microwave') nctx.setLineDash([6, 5]);
+        if (tech === 'microwave') nctx.setLineDash(isSat ? [3, 4] : [6, 5]);
         nctx.beginPath();
         nctx.moveTo(pa.x, pa.y);
-        nctx.lineTo(pb.x, pb.y);
+        if (isSat) nctx.quadraticCurveTo(ctrlX, ctrlY, pb.x, pb.y);
+        else nctx.lineTo(pb.x, pb.y);
         nctx.stroke();
         nctx.restore();
       });
@@ -1425,8 +1502,15 @@
         if (p.t > 1) { p.t = 1; p.dir = -1; }
         if (p.t < 0) { p.t = 0; p.dir = 1; }
 
-        const x = al.pa.x + (al.pb.x - al.pa.x) * p.t;
-        const y = al.pa.y + (al.pb.y - al.pa.y) * p.t;
+        let x, y;
+        if (al.isSat) {
+          const u = 1 - p.t;
+          x = u * u * al.pa.x + 2 * u * p.t * al.ctrlX + p.t * p.t * al.pb.x;
+          y = u * u * al.pa.y + 2 * u * p.t * al.ctrlY + p.t * p.t * al.pb.y;
+        } else {
+          x = al.pa.x + (al.pb.x - al.pa.x) * p.t;
+          y = al.pa.y + (al.pb.y - al.pa.y) * p.t;
+        }
 
         nctx.save();
         nctx.fillStyle = al.col;
@@ -1612,8 +1696,9 @@
       elPhotoCredit.classList.toggle('ai', !ev.real);
       elPhotoCap.textContent = ev.caption;
 
-      // Update Map Markers & FlyTo real GPS coordinates
-      elMapLive.textContent = `Carte temps réel · ${ev.year}`;
+      // Update Map Markers & FlyTo real GPS coordinates + live node count
+      const activeNodesCount = Object.values(NODES).filter(n => ev.year >= n.since).length;
+      elMapLive.textContent = `Carte · ${ev.year} · ${activeNodesCount} nœuds`;
       updateMapMarkers(ev.year);
       if (instantMap) {
         map.setView([ev.view.lat, ev.view.lon], ev.view.zoom, { animate: false });
@@ -1659,10 +1744,54 @@
       });
     });
 
-    // Refocus map on current event
+    // Refocus map & Fullscreen map toggle
+    const mapCard = document.getElementById('map-card');
+    const btnMapFs = document.getElementById('btn-map-fs');
     document.getElementById('btn-refocus').addEventListener('click', () => {
       const ev = EVENTS[currentIdx];
       map.flyTo([ev.view.lat, ev.view.lon], ev.view.zoom, { duration: 0.9 });
+    });
+    function toggleMapFullscreen(forceOff = false) {
+      const isFs = forceOff ? false : !mapCard.classList.contains('fullscreen');
+      mapCard.classList.toggle('fullscreen', isFs);
+      btnMapFs.textContent = isFs ? '✕' : '⛶';
+      btnMapFs.title = isFs ? 'Quitter le plein écran' : 'Agrandir la carte';
+      setTimeout(() => { map.invalidateSize(); resizeNetCanvas(); }, 80);
+    }
+    btnMapFs.addEventListener('click', () => toggleMapFullscreen());
+
+    // Era filter buttons in timeline legend
+    document.querySelectorAll('.legend-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.legend-filter').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const era = btn.dataset.era;
+        flagEls.forEach((f, i) => f.classList.toggle('dimmed', era !== 'all' && EVENTS[i].era !== era));
+        dotEls.forEach((d, i) => d.classList.toggle('dimmed', era !== 'all' && EVENTS[i].era !== era));
+        if (era !== 'all' && EVENTS[currentIdx].era !== era) {
+          const firstIdx = EVENTS.findIndex(e => e.era === era);
+          if (firstIdx !== -1) { stopAutoplay(); selectEvent(firstIdx); }
+        }
+      });
+    });
+
+    // One-click Share button for direct #event-YYYY URL
+    const btnShare = document.getElementById('btn-share');
+    btnShare.addEventListener('click', async () => {
+      const url = window.location.href;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        }
+        btnShare.textContent = '✓ Lien copié';
+        btnShare.classList.add('copied');
+        setTimeout(() => {
+          btnShare.textContent = '🔗 Partager';
+          btnShare.classList.remove('copied');
+        }, 2000);
+      } catch {
+        window.prompt('Copiez ce lien :', url);
+      }
     });
 
     // Prev / Next & Keyboard & Mobile buttons + swipe
@@ -1672,41 +1801,63 @@
     document.getElementById('mob-next').addEventListener('click', () => { stopAutoplay(); selectEvent(currentIdx + 1); });
 
     // Touch swipe on editorial story & photo card for mobile
-    let swipeX = null;
-    document.querySelector('.story-col').addEventListener('touchstart', (e) => {
-      swipeX = e.changedTouches[0].clientX;
-    }, { passive: true });
-    document.querySelector('.story-col').addEventListener('touchend', (e) => {
-      if (swipeX === null) return;
-      const dx = e.changedTouches[0].clientX - swipeX;
-      if (Math.abs(dx) > 48) {
-        stopAutoplay();
-        if (dx < 0) selectEvent(currentIdx + 1);
-        else selectEvent(currentIdx - 1);
-      }
-      swipeX = null;
-    }, { passive: true });
+    ['.story-col', '.photo-card'].forEach(sel => {
+      let swipeX = null;
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.addEventListener('touchstart', (e) => {
+        swipeX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (swipeX === null) return;
+        const dx = e.changedTouches[0].clientX - swipeX;
+        if (Math.abs(dx) > 48) {
+          stopAutoplay();
+          if (dx < 0) selectEvent(currentIdx + 1);
+          else selectEvent(currentIdx - 1);
+        }
+        swipeX = null;
+      }, { passive: true });
+    });
 
     window.addEventListener('resize', () => {
       setTimeout(() => { map.invalidateSize(); resizeNetCanvas(); }, 150);
     });
     document.addEventListener('keydown', (e) => {
-      if (lightbox.classList.contains('open')) {
-        if (e.key === 'Escape') lightbox.classList.remove('open');
+      if (e.key === 'Escape') {
+        if (lightbox.classList.contains('open')) lightbox.classList.remove('open');
+        if (mapCard.classList.contains('fullscreen')) toggleMapFullscreen(true);
         return;
       }
+      if (lightbox.classList.contains('open')) return;
       if (e.key === 'ArrowLeft')  { stopAutoplay(); selectEvent(currentIdx - 1); }
       if (e.key === 'ArrowRight') { stopAutoplay(); selectEvent(currentIdx + 1); }
+      if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') {
+        e.preventDefault();
+        btnPlay.click();
+      }
     });
 
-    // Autoplay
+    // Autoplay with visual progress bar
     const btnPlay = document.getElementById('btn-play');
     const playIcon = document.getElementById('play-icon');
     const playLabel = document.getElementById('play-label');
     const playSpeed = document.getElementById('play-speed');
+    const autoplayBar = document.getElementById('autoplay-bar');
+
+    function resetAutoplayBar(ms) {
+      autoplayBar.style.transition = 'none';
+      autoplayBar.style.width = '0%';
+      if (ms > 0) {
+        void autoplayBar.offsetWidth;
+        autoplayBar.style.transition = `width ${ms}ms linear`;
+        autoplayBar.style.width = '100%';
+      }
+    }
 
     function stopAutoplay() {
       if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      resetAutoplayBar(0);
       btnPlay.classList.remove('active');
       playIcon.textContent = '▶';
       playLabel.textContent = 'Lecture auto';
@@ -1718,9 +1869,14 @@
       btnPlay.classList.add('active');
       playIcon.textContent = '⏸';
       playLabel.textContent = 'Pause';
+      resetAutoplayBar(ms);
       playTimer = setInterval(() => {
-        if (currentIdx < EVENTS.length - 1) selectEvent(currentIdx + 1);
-        else stopAutoplay();
+        if (currentIdx < EVENTS.length - 1) {
+          selectEvent(currentIdx + 1);
+          resetAutoplayBar(ms);
+        } else {
+          stopAutoplay();
+        }
       }, ms);
     }
 
